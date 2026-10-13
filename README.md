@@ -1,4 +1,99 @@
 # hymo
+
+- Last modified by: Lucas HT Nguyen
+- Contact: [GitHub profile](https://github.com/lucashtnguyen)
+- Date: 2026-10-13
+
+## Summary
+
+hymo reads hydraulic and hydrologic model files. The new `SWMMDocument` reader
+retains exact INP bytes, comments, section order, individual line endings, and
+lexical token locations. It supplies reading information to SHMM, which owns
+model modifications and file writing. The existing table-based SWMM and LSPC
+readers remain available with their existing names and behavior.
+
+The new reader indexes every section name, including unknown/vendor sections.
+It does not convert engineering values or units, infer coordinate systems,
+validate hydraulic relationships, or claim full SWMM semantic coverage. A token
+is text, not a verified physical quantity. Unknown sections remain original
+source content; retaining them is not evidence that EPA SWMM supports them.
+
+### Inputs, interpretation, and QA/QC
+
+- Input: an existing INP path through `read_document`, or bytes through
+  `SWMMDocument.from_bytes`; UTF-8 is the default, with an explicit encoding
+  argument for other encodings. No source file is modified and no outputs
+  are written by this reader.
+- `document.data` contains exact input bytes. `document.text` and
+  `document.lines` retain decoded text and original line endings.
+- Sections have uppercase names and zero-based `header_line` and exclusive
+  `end_line` indexes. Records have zero-based `line_index`, string `tokens`,
+  and character `spans` covering each complete lexeme, including quotes.
+- `document.records("CONDUITS")` returns records in source order; absent
+  sections return an empty tuple. A read-only mapping and frozen records
+  protect source information from accidental mutation.
+- Duplicate sections, malformed headers, and ambiguous quotes fail with
+  line-number diagnostics. Empty sections and files are valid lexical input.
+- Semicolons start comments even inside quoted text, matching the EPA scanner.
+  Windows backslashes remain literal. Quoted structured values must close
+  and be separated; this is intentionally stricter than EPA's permissive
+  tokenizer. TITLE is free-form prose rather than structured quoted data.
+- Tests check exact source retention, quoted paths, character spans, newline
+  variants, encodings/BOMs, unknown sections, immutability, invalid inputs,
+  and dependency-free import. Legacy reader tests remain separate.
+
+A human reviewer should inspect retained bytes and section boundaries against
+an original INP, confirm the explicit encoding, and review all engineering
+values/units and solver-specific sections separately. The reader is not a
+hydraulic validation tool. It neither removes private identifiers nor anonymizes
+geometry. No private project model is included in these lexical tests.
+
+### SWMM version basis and deferred work
+
+Lexical conventions were checked against EPA SWMM 5.2
+[`input.c`, `getTokens`](https://github.com/USEPA/Stormwater-Management-Model/blob/v5.2.4/src/solver/input.c).
+The lexical reader does not rely on the sample model to enumerate allowed cards.
+Named string-field interpretation is implemented for JUNCTIONS, CONDUITS,
+XSECTIONS, and COORDINATES in `hymo/schemas.py`. Immutable `SectionSchema`
+definitions specify field order, required counts, and native optional defaults.
+`interpret_fields(section, record)` returns known named string values without
+changing source records. Extra tokens remain retained in the raw record. This
+conservative XSECTIONS contract requires all four geometry placeholders.
+Unsupported named interpretation raises `STUB_SECTION_INTERPRETATION` explicitly.
+
+Other card schemas, unit-aware interpretation, and version-specific validation require
+additional implementation and reference fixtures. This is a documented scope
+boundary rather than fabricated parser support. SHMM must assess edit support
+and dependencies before changing any retained section.
+
+## Developer README
+
+Version 0.2.0 introduces the new document and schema APIs. Python support remains >=3.11; the new reader is developed with Python 3.12.
+`hymo/document.py` uses only the standard library. Installed package dependencies
+still include pandas for the legacy table readers. `hymo/__init__.py` loads
+legacy readers and the test entry point only when requested, so importing
+`SWMMDocument` does not import pandas or pytest.
+
+Create/select your development environment, install the local package with its
+test dependencies (`python -m pip install -e ".[testing]"`), and run
+`python -m pytest hymo/tests/test_document.py hymo/tests/test_schemas.py` for
+focused lexical and interpretation contracts.
+Run `python -m pytest hymo/tests` for all legacy and new reader tests. No new
+CLI, environment variables, configuration files, or writing APIs are introduced.
+
+In an edit-and-run Python script, import `read_document` from `hymo`, read an
+INP `Path`, then inspect `document.records("CONDUITS")`. `SWMMRecord` and
+`SWMMSection` are public immutable types for downstream libraries. Exact byte
+preservation is checked through `document.data`; downstream serialization must
+retain the chosen encoding and original source conventions.
+
+Legacy public names are `SWMMReportFile`, `SWMMInpFile`, `SWMMInterfaceFile`,
+`LSPCResultsFile`, `LSPCInpFile`, and `test`. Missing pandas affects requested
+legacy readers, not the new lexical API. Decode errors require the caller to
+supply the correct encoding. Rejecting repeated sections is intentional because
+an editor needs an unambiguous section address.
+
+### Existing table-reader examples
 hymo: A Hydro Model reader.
 
 The `BaseReader` class of hymo is an extensible framework to

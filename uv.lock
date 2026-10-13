@@ -1,3 +1,6 @@
+# Last modified by: Lucas HT Nguyen
+# Contact: https://github.com/lucashtnguyen
+# Date: 2026-10-13
 version = 1
 revision = 3
 requires-python = ">=3.11"
@@ -21,7 +24,7 @@ wheels = [
 
 [[package]]
 name = "hymo"
-version = "0.1.6"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "pandas" },
