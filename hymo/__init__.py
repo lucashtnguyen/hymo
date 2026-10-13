@@ -9,6 +9,7 @@ from importlib import import_module
 from typing import Any
 
 from .document import SWMMDocument, SWMMRecord, SWMMSection, read_document
+from .geometry import read_vertices
 from .schemas import SECTION_SCHEMAS, SectionSchema, interpret_fields
 
 _LEGACY_READERS = {
@@ -22,7 +23,7 @@ _LEGACY_READERS = {
 
 __all__ = [
     "SWMMDocument", "SWMMRecord", "SWMMSection", "read_document",
-    "SECTION_SCHEMAS", "SectionSchema", "interpret_fields",
+    "SECTION_SCHEMAS", "SectionSchema", "interpret_fields", "read_vertices",
     *_LEGACY_READERS,
 ]
 

@@ -66,9 +66,25 @@ additional implementation and reference fixtures. This is a documented scope
 boundary rather than fabricated parser support. SHMM must assess edit support
 and dependencies before changing any retained section.
 
+### Ordered link map geometry
+
+`read_vertices(document, object_id)` reads the interior `(x, y)` points from
+VERTICES in source order. Repeated link IDs are legal and may be interleaved
+with other links. Matching folds ASCII letters only. An absent link returns an
+empty tuple; endpoint coordinates are separate COORDINATES records.
+
+The reader checks every VERTICES row for exactly Link/Xcoord/Ycoord and finite
+ASCII numeric literals. Invalid rows report one-based source lines. It retains
+source bytes and never sorts, clips, deduplicates, converts units, infers a
+coordinate system, calculates hydraulic lengths, edits, or writes geometry.
+This contract follows EPA SWMM 5.2 User's Manual Appendix D,
+[VERTICES section](https://www.epa.gov/system/files/documents/2022-04/swmm-users-manual-version-5.2.pdf).
+Reviewers should verify inlet-to-outlet order and the source map's units and
+datum. Tests use only synthetic coordinates and cover ordering, repeated IDs,
+ASCII matching, invalid values, diagnostics, and exact source retention.
 ## Developer README
 
-Version 0.2.0 introduces the new document and schema APIs. Python support remains >=3.11; the new reader is developed with Python 3.12.
+Version 0.2.1 adds the ordered read-only geometry API to the document and schema APIs introduced in 0.2.0. Python support remains >=3.11; the new reader is developed with Python 3.12.
 `hymo/document.py` uses only the standard library. Installed package dependencies
 still include pandas for the legacy table readers. `hymo/__init__.py` loads
 legacy readers and the test entry point only when requested, so importing
@@ -76,7 +92,7 @@ legacy readers and the test entry point only when requested, so importing
 
 Create/select your development environment, install the local package with its
 test dependencies (`python -m pip install -e ".[testing]"`), and run
-`python -m pytest hymo/tests/test_document.py hymo/tests/test_schemas.py` for
+`python -m pytest hymo/tests/test_document.py hymo/tests/test_schemas.py hymo/tests/test_geometry.py` for
 focused lexical and interpretation contracts.
 Run `python -m pytest hymo/tests` for all legacy and new reader tests. No new
 CLI, environment variables, configuration files, or writing APIs are introduced.
