@@ -2,7 +2,7 @@
 
 Last modified by: Lucas HT Nguyen
 Contact: https://github.com/lucashtnguyen
-Date: 2026-10-13
+Date: 2026-11-13
 """
 
 from importlib import import_module
@@ -11,6 +11,8 @@ from typing import Any
 from .document import SWMMDocument, SWMMRecord, SWMMSection, read_document
 from .geometry import read_vertices
 from .schemas import SECTION_SCHEMAS, SectionSchema, interpret_fields
+from .loading import (DryWeatherFlow, ExternalInflow, LoadingInventory, RDIIAssignment,
+                      TimePattern, TimeSeries, read_loading)
 
 _LEGACY_READERS = {
     "SWMMReportFile": ".swmmreport",
@@ -24,6 +26,8 @@ _LEGACY_READERS = {
 __all__ = [
     "SWMMDocument", "SWMMRecord", "SWMMSection", "read_document",
     "SECTION_SCHEMAS", "SectionSchema", "interpret_fields", "read_vertices",
+    "read_loading", "LoadingInventory", "DryWeatherFlow", "ExternalInflow", "RDIIAssignment",
+    "TimePattern", "TimeSeries",
     *_LEGACY_READERS,
 ]
 

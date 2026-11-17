@@ -2,7 +2,7 @@
 
 - Last modified by: Lucas HT Nguyen
 - Contact: [GitHub profile](https://github.com/lucashtnguyen)
-- Date: 2026-10-13
+- Date: 2026-11-13
 
 ## Summary
 
@@ -47,6 +47,25 @@ an original INP, confirm the explicit encoding, and review all engineering
 values/units and solver-specific sections separately. The reader is not a
 hydraulic validation tool. It neither removes private identifiers nor anonymizes
 geometry. No private project model is included in these lexical tests.
+
+### Loading and temporal definitions
+
+`read_loading(document)` interprets `[DWF]`, `[INFLOWS]`, `[RDII]`, `[PATTERNS]`
+and `[TIMESERIES]` without editing or converting values. It returns typed rows
+(`DryWeatherFlow`, `ExternalInflow`, `RDIIAssignment`), assembled multi-row
+`TimePattern` and `TimeSeries` definitions (inline points and unread `FILE`
+references), the declared `FLOW_UNITS` option and explicit interpretation
+issues: malformed rows, wrong pattern lengths, duplicate definitions and missing
+pattern/series references. Documented optional `[INFLOWS]` defaults are made
+explicit, constituent names match case-insensitively (`Flow` and `FLOW`) with the
+original spelling kept, and nothing is invented for a missing value. A row with
+more tokens than the engine reads (for example a `[DWF]` row with empty quoted
+pattern slots after the fourth pattern, or an `[INFLOWS]` row beyond the eighth
+token) is still read, as SWMM 5.2 does; its extra tokens are kept in
+`extra_tokens` and a non-empty extra token is listed in `notes`.
+`record_counts` gives the raw data-row count per loading section so callers can
+show that every row was read. Unit conversion, pattern normalization and
+conservation checks belong to callers (see UMDEV `load_conservation`).
 
 ### SWMM version basis and deferred work
 
