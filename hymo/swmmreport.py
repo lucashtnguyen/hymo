@@ -93,6 +93,11 @@ class SWMMReportFile(BaseReader):
             ),  # special conditions EOF
             "link_pollutant_load": ("Link Pollutant Load Summary", 7),
         }
+        self._empty_messages = {
+            "node_surcharge": "No nodes were surcharged.",
+            "node_flooding": "No nodes were flooded.",
+            "conduit_surcharge": "No conduits were surcharged.",
+        }
 
     @property
     def element_count(self):

@@ -22,6 +22,7 @@ class BaseReader(object):
         self._orig_file = None
 
         self._startlines = {}
+        self._empty_messages = {}
 
     @property
     def orig_file(self):
@@ -131,6 +132,14 @@ class BaseReader(object):
         Returns the string representation of the block.
         """
         skiprows = self.find_block(block)
+        if block in self._empty_messages:
+            # A one-line message replaces both the headings and the data.
+            # Check before using the normal offset, which can reach the next block.
+            _, header_size = self._startlines[block]
+            header = self.orig_file[skiprows - header_size:skiprows]
+            if any(line.strip() == self._empty_messages[block] for line in header):
+                return ""
+
         skipfooter = self._find_end(skiprows, self.endline)
 
         return "".join(self.orig_file[skiprows:-skipfooter])

@@ -1,7 +1,9 @@
 import os
+from io import StringIO
 
 import pandas as pd
 import pandas.testing as pdtest
+import pytest
 
 from hymo import SWMMReportFile
 from .utils import data_path
@@ -98,6 +100,29 @@ class Test_ReportFile(base_ReportFileMixin):
             self.rpt.node_surcharge_results,
             self.known_node_surcharge_results
         )
+
+    @pytest.mark.parametrize(
+        "section, message, result",
+        [
+            ("Node Surcharge Summary", "No nodes were surcharged.", "node_surcharge_results"),
+            ("Node Flooding Summary", "No nodes were flooded.", "node_flooding_results"),
+            ("Conduit Surcharge Summary", "No conduits were surcharged.", "conduit_surcharge_results"),
+        ],
+    )
+    def test_empty_summary(self, section, message, result):
+        # SWMM replaces the entire table, including its headings, with one line.
+        lines = self.rpt.orig_file.copy()
+        start = lines.index("  " + section + "\n") + 3
+        end = lines.index("  \n", start)
+        lines[start:end] = ["  " + message + "\n"]
+        report = SWMMReportFile(StringIO("".join(lines)))
+
+        empty = getattr(report, result)
+        populated = getattr(self.rpt, result)
+        assert empty.empty
+        assert empty.index.name == populated.index.name
+        pdtest.assert_index_equal(empty.columns, populated.columns)
+        pdtest.assert_frame_equal(report.storage_volume_results, self.rpt.storage_volume_results)
 
     def test_node_inflow_results(self):
         pdtest.assert_frame_equal(
